@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: zandr-media-group-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
