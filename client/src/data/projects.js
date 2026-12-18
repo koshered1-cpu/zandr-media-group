@@ -26,68 +26,69 @@ export const PROJECTS = [
     id: 'klal-wire',
     num: '02',
     title: 'The Klal Wire',
-    tagline: 'Automated Yeshivish news aggregator scraping 13+ sites with AI synthesis.',
+    tagline: 'Live Yeshivish news aggregator scraping 13+ sites with AI synthesis & sponsor placements.',
     categories: ['fullstack', 'ai', 'backend'],
     featured: false,
-    repo: 'zandrmedia-bot/Klal-wire',
-    deploy: 'Single-Container Docker on Render',
-    stack: ['Python FastAPI', 'SQLite', 'React', 'Vite', 'gemini-3.5-flash-lite', 'Docker'],
-    summary: 'A high-throughput news aggregation engine that monitors 13+ community news sources, deduplicates stories into SQLite, and synthesizes clean 4–7 paragraph briefings.',
+    repo: 'koshered1-cpu/klal-wire • zandrmedia-bot/Klal-wire',
+    deploy: 'Vercel + Render (FastAPI)',
+    stack: ['React', 'Vite', 'Vercel', 'Python FastAPI', 'SQLite', 'gemini-3.5-flash-lite', 'Render'],
+    summary: 'A live news aggregation platform split across Vercel (klal-wire.vercel.app) and Render (klal-wire.onrender.com)—monitoring 13+ community sources, synthesizing 4–7 paragraph briefings with Gemini, and featuring custom KLAL WIRE branding with sponsor ads.',
     highlights: [
-      'Python FastAPI + SQLite (klal_wire.db) backend with automated scraping across 13+ sources',
-      'Rewrites full 4–7 paragraph structured articles via gemini-3.5-flash-lite',
-      'Single-container Docker (Dockerfile + render.yaml) deployment',
-      'Protected with per-IP rate limiting, X-Admin-Token, SSRF checks, and restricted CORS'
+      'Decoupled production deploy: React/Vite frontend on Vercel (klal-wire.vercel.app) + FastAPI backend on Render (klal-wire.onrender.com)',
+      'Scrapes 13+ community sites into SQLite (klal_wire.db) and rewrites 4–7 paragraph articles via gemini-3.5-flash-lite',
+      'Custom KLAL WIRE branding with integrated ad placements for OU Israel, Skyline, and Darchei Torah',
+      'Hardened with per-IP rate limiting, X-Admin-Token, SSRF checks, and restricted CORS'
     ],
     archNodes: [
-      { layer: 'Frontend', tech: 'React + Vite', detail: 'Clean reader feed, source attribution, category filtering' },
-      { layer: 'Backend', tech: 'Python FastAPI', detail: '13+ scrapers, SSRF guard, per-IP rate limiter, X-Admin-Token' },
-      { layer: 'AI & Storage', tech: 'Gemini 3.5 Flash Lite + SQLite', detail: '4–7 paragraph synthesis stored in klal_wire.db' }
+      { layer: 'Frontend', tech: 'React + Vite (Vercel)', detail: 'klal-wire.vercel.app with custom KLAL WIRE branding & sponsor ads' },
+      { layer: 'Backend', tech: 'Python FastAPI (Render)', detail: 'klal-wire.onrender.com • 13+ scrapers, SSRF guard, rate limiting & X-Admin-Token' },
+      { layer: 'AI & Storage', tech: 'Gemini 3.5 Flash Lite + SQLite', detail: '4–7 paragraph synthesis persisted in klal_wire.db' }
     ]
   },
   {
     id: 'ny-tlv',
     num: '03',
     title: 'NY–TLV Corridor',
-    tagline: 'Shabbos- and Yom Tov-observant flight booking & automated fare-alert app.',
+    tagline: 'Shabbos-observant JFK/EWR ↔ TLV flight request portal & automated fare-alert engine.',
     categories: ['fullstack', 'backend'],
     featured: false,
     repo: 'koshered1-cpu/ny-ben-gurion-corridor',
-    deploy: 'Node.js + SQLite + Cron',
-    stack: ['Node.js', 'Express', 'SQLite', 'node-cron', 'nodemailer'],
-    summary: 'Purpose-built for travelers on the JFK / EWR ↔ TLV corridor who need flight schedules and automated fare alerts that strictly respect Shabbos and Yom Tov windows.',
+    deploy: 'Vercel + Render (Express)',
+    stack: ['Vercel Proxy', 'Node.js', 'Express', 'SQLite', 'node-cron', 'nodemailer'],
+    summary: 'Live Shabbos- and Yom Tov-observant flight portal for the JFK / EWR ↔ TLV corridor, pairing a Vercel frontend (with /api/* proxying and custom mobile home-screen icon) with a Render Express + SQLite backend.',
     highlights: [
-      'Monitors JFK / EWR ↔ TLV itineraries with Shabbos & Yom Tov departure/arrival validation',
-      'Persists traveler requests and fare thresholds in SQLite (corridor.db)',
-      'Automated background fare checks via node-cron with instant nodemailer alerts'
+      'Vercel frontend proxies /api/* via vercel.json, includes right-click/DevTools deterrent, and ships a custom mobile home-screen icon',
+      'Streamlined "Request This Flight" flow validating Shabbos & Yom Tov departure/arrival windows',
+      'Automated node-cron low-fare monitoring sending alerts via nodemailer (noreply@nytlvcorridor.com)',
+      'Backed by SQLite (corridor.db) on Render (ny-ben-gurion-corridor.onrender.com)'
     ],
     archNodes: [
-      { layer: 'Interface', tech: 'Corridor Web Client', detail: 'Airport pair selector (JFK/EWR ↔ TLV) & fare-alert request form' },
-      { layer: 'Scheduler', tech: 'Express + node-cron', detail: 'Periodic fare-check jobs & Shabbos/Yom Tov window filtering' },
-      { layer: 'Storage & Alerts', tech: 'SQLite + nodemailer', detail: 'corridor.db persistence & automated email notifications' }
+      { layer: 'Frontend', tech: 'Vercel + vercel.json Proxy', detail: 'Proxies /api/*, mobile home-screen icon, DevTools deterrent & Request This Flight UI' },
+      { layer: 'Scheduler', tech: 'Express + node-cron (Render)', detail: 'ny-ben-gurion-corridor.onrender.com • automated fare checks & Shabbos filtering' },
+      { layer: 'Storage & Alerts', tech: 'SQLite + nodemailer', detail: 'corridor.db persistence & noreply@nytlvcorridor.com fare alerts' }
     ]
   },
   {
     id: 'ou-backend',
     num: '04',
-    title: 'OU Kosher Backend',
-    tagline: 'Core hospitality, reservation & partner onboarding API for OU Kosher Eats.',
-    categories: ['backend'],
+    title: 'OU Kosher Backend & CRM',
+    tagline: 'MongoDB-backed kashrus supervision CRM, 118-agency hechsherim registry & OU Eats webhook hub.',
+    categories: ['fullstack', 'backend'],
     featured: false,
-    repo: 'ou-eats / server',
-    deploy: 'Node.js / Express REST API',
-    stack: ['Node.js', 'Express', 'REST API', 'Auth', 'Tabit / Ontopo / Wolt / Optima'],
-    summary: 'The server-side backbone powering OU Kosher Eats—handling customer authentication, native table reservations, hotel room & Shabbat meal bookings, cart state, and partner onboarding.',
+    repo: 'koshered1-cpu/OU-Kosher-in-israel-backend',
+    deploy: 'Render + MongoDB Atlas',
+    stack: ['Node.js', 'Express', 'MongoDB Atlas', 'HttpOnly + scrypt', 'Open Food Facts', 'Role-Based Auth'],
+    summary: 'Full-stack kashrus management CRM deployed on Render (ou-kosher-in-israel-backend.onrender.com) and backed by MongoDB Atlas (ou_kosher_israel)—managing establishments, visits, 118 kashrut agencies, approved ingredients with recall recovery, and live OU Eats sync.',
     highlights: [
-      'Partner onboarding pipeline via POST /api/partners/apply for restaurants and hotels',
-      'Native table reservations, hotel room & Shabbat meal booking workflows',
-      'Delivery & pickup cart state management with customer authentication',
-      'Architected for live integrations with Tabit, Ontopo, Wolt Drive, and Silverbyte Optima PMS'
+      'Dedicated MongoDB hechsherim collection tracking 118 kashrut agencies with status & audit metadata (who/when)',
+      '4-subcategory Approved Ingredients module gated to Mifakeach & Rav Hamachshir, with Re-Allow (אשר מחדש) recall recovery via PATCH /api/ingredients/:id/status',
+      'Real barcode lookup querying saved MongoDB records first with Open Food Facts fallback, plus an isolated Tester sandbox portal',
+      'Hardened with HttpOnly cookie sessions, scrypt password hashing, private/portal.html login gating & /api/webhooks/ou-eats bridge'
     ],
     archNodes: [
-      { layer: 'API Gateway', tech: 'Express Router & Auth', detail: 'Customer auth, session handling, and POST /api/partners/apply' },
-      { layer: 'Booking Engine', tech: 'Dining & Hotel Logic', detail: 'Table reservations, Shabbat meal packages, delivery/pickup cart' },
-      { layer: 'POS & PMS Bridge', tech: 'Tabit • Ontopo • Wolt • Optima', detail: 'Planned real-time sync with Jerusalem restaurant & hotel systems' }
+      { layer: 'Auth & Security', tech: 'HttpOnly + scrypt + RBAC', detail: 'private/portal.html login gating, role-scoped APIs & isolated Tester sandbox' },
+      { layer: 'CRM & Data', tech: 'MongoDB Atlas (ou_kosher_israel)', detail: 'Persistent establishments, visits, 118-agency hechsherim & approved ingredients' },
+      { layer: 'Integrations', tech: 'Open Food Facts + OU Eats', detail: 'Real barcode lookup & /api/webhooks/ou-eats sync with ou-eats.onrender.com' }
     ]
   },
   {

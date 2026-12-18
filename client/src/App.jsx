@@ -614,14 +614,14 @@ export default function App() {
                   )}
                   {selectedProject.id === 'ou-backend' && (
                     <div className="space-y-3">
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => setOuEndpoint('partner')} className="rounded-lg border border-blue-500/40 bg-blue-600/20 px-3 py-1.5 font-mono text-[11px] text-white">POST /api/partners/apply</button>
-                        <button type="button" onClick={() => setOuEndpoint('reserve')} className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-mono text-[11px] text-slate-300">POST /api/reservations</button>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => setOuEndpoint('partner')} className={`rounded-lg px-3 py-1.5 font-mono text-[11px] ${ouEndpoint === 'partner' ? 'border border-blue-500/40 bg-blue-600/20 text-white' : 'border border-white/10 bg-white/5 text-slate-300'}`}>PATCH /api/ingredients/:id/status</button>
+                        <button type="button" onClick={() => setOuEndpoint('reserve')} className={`rounded-lg px-3 py-1.5 font-mono text-[11px] ${ouEndpoint === 'reserve' ? 'border border-blue-500/40 bg-blue-600/20 text-white' : 'border border-white/10 bg-white/5 text-slate-300'}`}>GET /api/health (MongoDB)</button>
                       </div>
                       <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#070c18] p-3 font-mono text-[11px] text-cyan-300">
                         {ouEndpoint === 'partner'
-                          ? '{\n  "status": 201,\n  "partner": "Harvey\'s Smokehouse",\n  "address": "33 Jaffa St, Jerusalem",\n  "integrations": ["Tabit", "Wolt Drive"]\n}'
-                          : '{\n  "status": 200,\n  "venue": "Skyline Hotel Jerusalem",\n  "package": "Shabbat Meal + Room"\n}'}
+                          ? '{\n  "action": "Re-Allow (אשר מחדש)",\n  "status": "approved",\n  "recallAlert": "cleared",\n  "role": "Mifakeach / Rav Hamachshir",\n  "persistedTo": "MongoDB Atlas (ou_kosher_israel)"\n}'
+                          : '{\n  "status": "ok",\n  "mongoConnected": true,\n  "database": "ou_kosher_israel",\n  "collections": ["hechsherim (118)", "ingredients", "establishments"]\n}'}
                       </pre>
                     </div>
                   )}
