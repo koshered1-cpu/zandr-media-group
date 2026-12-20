@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 
 const router = Router();
 const inquiries = [];
@@ -18,11 +19,35 @@ function sanitizeText(val, maxLen = 500) {
   return val.replace(/[<>]/g, '').trim().slice(0, maxLen);
 }
 
+function escapeHtml(val) {
+  return String(val)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getTransporter() {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) return null;
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user, pass }
+  });
+}
+
 router.get('/health', (_req, res) => {
-  res.json({ status: 'ok', service: 'zandr-media-group-api', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    service: 'zandr-media-group-api',
+    emailConfigured: Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS),
+    timestamp: new Date().toISOString()
+  });
 });
 
-router.post('/inquiries', inquiryLimiter, (req, res) => {
+router.post('/inquiries', inquiryLimiter, async (req, res) => {
   const name = sanitizeText(req.body?.name, 100);
   const email = sanitizeText(req.body?.email, 160);
   const scope = sanitizeText(req.body?.scope, 100);
@@ -46,14 +71,44 @@ router.post('/inquiries', inquiryLimiter, (req, res) => {
 
   inquiries.push(record);
 
+  const transporter = getTransporter();
+  const notifyTo = process.env.NOTIFY_EMAIL || 'zeviandrivka@gmail.com';
+  let emailed = false;
+
+  if (transporter) {
+    try {
+      await transporter.sendMail({
+        from: `"Zandr Media Group Website" <${process.env.EMAIL_USER}>`,
+        to: notifyTo,
+        replyTo: record.email,
+        subject: `New Inquiry: ${record.scope} — ${record.name}`,
+        text: `Name: ${record.name}\nEmail: ${record.email}\nScope: ${record.scope}\nTimeline: ${record.timeline}\n\n${record.message}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; color: #0f172a;">
+            <h2 style="margin-bottom: 8px; color: #1d4ed8;">New Zandr Media Group Inquiry</h2>
+            <p style="margin: 4px 0;"><strong>Name:</strong> ${escapeHtml(record.name)}</p>
+            <p style="margin: 4px 0;"><strong>Email:</strong> ${escapeHtml(record.email)}</p>
+            <p style="margin: 4px 0;"><strong>Scope:</strong> ${escapeHtml(record.scope)}</p>
+            <p style="margin: 4px 0;"><strong>Timeline:</strong> ${escapeHtml(record.timeline)}</p>
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+            <p style="white-space: pre-wrap; margin-top: 6px;">${escapeHtml(record.message)}</p>
+          </div>
+        `
+      });
+      emailed = true;
+    } catch (err) {
+      console.error('Failed to send inquiry email:', err.message);
+    }
+  }
+
   return res.status(201).json({
     ok: true,
     id: record.id,
+    emailed,
     summary: `Thanks, ${record.name}. Your ${record.scope} brief (${record.timeline}) has been logged for Zevi & Rivka at Zandr Media Group.`
   });
 });
 
-// Admin-only endpoint protected by timing-safe X-Admin-Token comparison
 router.get('/inquiries', (req, res) => {
   const expected = process.env.ADMIN_TOKEN;
   const provided = req.get('X-Admin-Token') || '';
@@ -61,13 +116,10 @@ router.get('/inquiries', (req, res) => {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   const match = crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
-  if (!match) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  if (!match) return res.status(401).json({ error: 'Unauthorized' });
   return res.json({ count: inquiries.length, inquiries });
 });
 
-// Server-side interactive demo endpoints
 router.post('/demo/koshered', (req, res) => {
   const topic = sanitizeText(req.body?.topic, 40);
   const responses = {
