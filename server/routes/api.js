@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import crypto from 'node:crypto';
-import nodemailer from 'nodemailer';
 
 const router = Router();
 const inquiries = [];
@@ -28,21 +27,11 @@ function escapeHtml(val) {
     .replace(/'/g, '&#39;');
 }
 
-function getTransporter() {
-  const user = process.env.EMAIL_USER;
-  const pass = process.env.EMAIL_PASS;
-  if (!user || !pass) return null;
-  return nodemailer.createTransport({
-    service: 'gmail',
-    auth: { user, pass }
-  });
-}
-
 router.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     service: 'zandr-media-group-api',
-    emailConfigured: Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS),
+    emailConfigured: Boolean(process.env.RESEND_API_KEY),
     timestamp: new Date().toISOString()
   });
 });
@@ -71,31 +60,42 @@ router.post('/inquiries', inquiryLimiter, async (req, res) => {
 
   inquiries.push(record);
 
-  const transporter = getTransporter();
+  const apiKey = process.env.RESEND_API_KEY;
   const notifyTo = process.env.NOTIFY_EMAIL || 'zeviandrivka@gmail.com';
   let emailed = false;
 
-  if (transporter) {
+  if (apiKey) {
     try {
-      await transporter.sendMail({
-        from: `"Zandr Media Group Website" <${process.env.EMAIL_USER}>`,
-        to: notifyTo,
-        replyTo: record.email,
-        subject: `New Inquiry: ${record.scope} — ${record.name}`,
-        text: `Name: ${record.name}\nEmail: ${record.email}\nScope: ${record.scope}\nTimeline: ${record.timeline}\n\n${record.message}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; color: #0f172a;">
-            <h2 style="margin-bottom: 8px; color: #1d4ed8;">New Zandr Media Group Inquiry</h2>
-            <p style="margin: 4px 0;"><strong>Name:</strong> ${escapeHtml(record.name)}</p>
-            <p style="margin: 4px 0;"><strong>Email:</strong> ${escapeHtml(record.email)}</p>
-            <p style="margin: 4px 0;"><strong>Scope:</strong> ${escapeHtml(record.scope)}</p>
-            <p style="margin: 4px 0;"><strong>Timeline:</strong> ${escapeHtml(record.timeline)}</p>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
-            <p style="white-space: pre-wrap; margin-top: 6px;">${escapeHtml(record.message)}</p>
-          </div>
-        `
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json'
+        },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          from: 'Zandr Media Group <onboarding@resend.dev>',
+          to: [notifyTo],
+          reply_to: record.email,
+          subject: `New Inquiry: ${record.scope} — ${record.name}`,
+          text: `Name: ${record.name}\nEmail: ${record.email}\nScope: ${record.scope}\nTimeline: ${record.timeline}\n\n${record.message}`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; color: #0f172a;">
+              <h2 style="margin-bottom: 8px; color: #1d4ed8;">New Zandr Media Group Inquiry</h2>
+              <p style="margin: 4px 0;"><strong>Name:</strong> ${escapeHtml(record.name)}</p>
+              <p style="margin: 4px 0;"><strong>Email:</strong> ${escapeHtml(record.email)}</p>
+              <p style="margin: 4px 0;"><strong>Scope:</strong> ${escapeHtml(record.scope)}</p>
+              <p style="margin: 4px 0;"><strong>Timeline:</strong> ${escapeHtml(record.timeline)}</p>
+              <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+              <p style="white-space: pre-wrap; margin-top: 6px;">${escapeHtml(record.message)}</p>
+            </div>
+          `
+        })
       });
-      emailed = true;
+      emailed = r.ok;
+      if (!r.ok) {
+        console.error('Resend error:', r.status, await r.text());
+      }
     } catch (err) {
       console.error('Failed to send inquiry email:', err.message);
     }
